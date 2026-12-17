@@ -18,7 +18,8 @@ def pseudo_header(srcip,destip):
 
     return psödö
 
-
+#this function selects the scan types which are bit patterns such goes that:
+#CWR-ECE-UGR-ACK-PSH-RST-SYN-FIN
 def mode_selector(mode): 
     scan_type = b''
     if (mode == "-sS" or mode == "SYN"):
@@ -37,7 +38,6 @@ def mode_selector(mode):
         scan_type =  b'00010001'
         return scan_type
     else:
-         
         return scan_type    
 
 
@@ -46,39 +46,50 @@ def hcreate(sport,dport,mode,srcip,destip):
         psodo_header = pseudo_header(srcip,destip)
         flags = mode_selector(mode)
         ACKMASK = 16
+        #assigns the sequence value randomly
         seq_value = random.randint(0,0xFFFFFFFF)
         try:
             flag_value = int(flags,2)
         except ValueError:
             return
-            
+        #checks the ack flag set or not if set ack value is random chosen else assigned as zero    
         if flag_value & ACKMASK:
             ack_value = random.randint(0, 0xFFFFFFFF)
         else:
             ack_value = 0
+        #number of the 32 bit words in the tcp header. I have no data and options words so it assigned to 5.    
         OFFSET = 5
+        #RSRVD area in the RFC 9293
         reserved = 0000
+        #OFFSET + reserved + flag_value + window area is 32 bits the first 16 bit is placed.
         bit16_area = (OFFSET << 12) | reserved << 8 | flag_value
+        #the false header which has a 0 as a filler for checksum value according to RFC 9293.
         false_header = struct.pack('!HHIIHHHH',sport,dport,seq_value,ack_value,bit16_area,8192,0,0)
+        #For calculating true checksum value we need to sum false_header and pseudo_header.
         data = false_header + psodo_header
         true_checksum = checksum(data)
+        #we created our tcp header manually
         header = struct.pack('!HHIIHHHH',sport,dport,seq_value,ack_value,bit16_area,8192,true_checksum,0)
         return header
 
 
 def checksum(data):
+    #checking the bit number odd or even if it is odd add a zero bit for make it even.
     data_len = len(data)
     if (data_len % 2 !=0):
-        data_len += b'\x00'
-    i = 0;
+        data += b'\x00'
+    i = 0
+    #calculating the total value where it used to calculate the checksum
     total = 0
     while (i < data_len):
         total += struct.unpack("!H",data[i:i+2])[0]
         i+=2
+    #calculation of checksum according to RFC 9293     
     total = (total >> 16) + (total & 0xFFFF)
     total = (total >> 16) + (total & 0xFFFF)
     total = ~total & 0xFFFF
     return total
+
 def iphdr(source_ip,dest_ip,tcp_header_length):
     IPVERSION = 4
     IHL = 5
@@ -90,7 +101,7 @@ def iphdr(source_ip,dest_ip,tcp_header_length):
     version_ihl = (IPVERSION << 4) | IHL
     srcip = socket.inet_aton(source_ip)
     destip = socket.inet_aton(dest_ip)
-    FLAGS = 2 #reserved = 0 DF = 1 MF = 0
+    FLAGS = 2 #reserved = 0 DF(Don't Fragment) = 1 MF = 0
     FRAGMENT_OFFSET = 0
     flag_n_fragment = (FLAGS << 13) | FRAGMENT_OFFSET
     psodo_iphdr = struct.pack('!BBHHHBBH4s4s',version_ihl,TOS,total_length,identification, flag_n_fragment, TTL, IPPROTOCOL, 0, srcip, destip)
