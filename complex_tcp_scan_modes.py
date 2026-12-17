@@ -4,18 +4,22 @@ import struct
 import socket
 import random
 import time
+
+"""the function which creates the pseudo header needed by checksum calculation according to RFC 9293"""
 def pseudo_header(srcip,destip):
-    HEADERLENGTH = 20
-    PROTOCOLCODE = 6
-    zero = 0
+    HEADERLENGTH = 20 # I used a idealised header where no data send by packets.
+    PROTOCOLCODE = 6 # The protocol code which represents the TCP protocol
+    zero = 0 #the zero field in the RFC 9293 document
+    #text to network byte ordered binary
     packed_dest_IP = socket.inet_aton(destip)
     packed_src_IP = socket.inet_aton(srcip)
+    #packing all the stuff in a package with help of struct library and I used turkish characters to distinguish it from autocomplete at writing. 
     psödö = struct.pack('!4s4sBBH',packed_src_IP,packed_dest_IP,zero,PROTOCOLCODE,HEADERLENGTH)
 
     return psödö
 
 
-def mode_selector(mode):
+def mode_selector(mode): 
     scan_type = b''
     if (mode == "-sS" or mode == "SYN"):
         scan_type = b'00000010'
