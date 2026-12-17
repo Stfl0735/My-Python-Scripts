@@ -193,14 +193,6 @@ Lower timeouts are faster but may report slow hosts as `filtered`. They are fine
 └── README.md
 ```
 
-## Roadmap ideas
-
-- Command line interface for the raw scanner
-- Concurrent or batched scanning
-- Service/banner detection
-- UDP support
-
----
 
 ### Author's Note:
 
